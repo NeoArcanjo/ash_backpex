@@ -393,21 +393,24 @@ defmodule AshBackpex.Adapter do
   Applies a change to a given item.
   """
   @impl Backpex.Adapter
-  def change(item, attrs, _fields, assigns, _live_resource, _opts) do
-    action = assigns.form.source.action
-
+  def change(item, attrs, _fields, assigns, _live_resource, opts) do
     case assigns.form.source do
       %{action_type: :create} ->
-        Ash.Changeset.for_create(item.__struct__, action, attrs)
+        Ash.Changeset.for_create(item.__struct__, assigns.form.source.action, attrs)
 
       %{type: :create} ->
-        Ash.Changeset.for_create(item.__struct__, action, attrs)
+        Ash.Changeset.for_create(item.__struct__, assigns.form.source.action, attrs)
 
       %{action_type: :update} ->
-        Ash.Changeset.for_update(item, action, attrs)
+        Ash.Changeset.for_update(item, assigns.form.source.action, attrs)
 
       %{type: :update} ->
-        Ash.Changeset.for_update(item, action, attrs)
+        Ash.Changeset.for_update(item, assigns.form.source.action, attrs)
+
+      %Ecto.Changeset{} ->
+        target = Keyword.get(opts, :target, nil)
+        metadata = Backpex.Resource.build_changeset_metadata(assigns, target)
+        assigns.changeset_function.(item, attrs, metadata)
     end
   end
 
